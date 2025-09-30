@@ -188,7 +188,8 @@ def process_serial(sn: str, data_csv: Path, ops_csv: Path, args):
     plt.tight_layout()
     outdir = Path(args.out_dir) if args.out_dir else data_csv.parent
     outdir.mkdir(parents=True, exist_ok=True)
-    png_path = outdir / f"{sn}_battery_plots.png"
+    png_path = outdir / f"{prod}/{sn}_battery_plots.png"
+    png_path.parent.mkdir(parents=True, exist_ok=True)
     plt.savefig(png_path, dpi=150)
     if args.show: plt.show()
     plt.close(fig)
