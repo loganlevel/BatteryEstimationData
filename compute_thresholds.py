@@ -27,7 +27,7 @@ from collections import defaultdict, Counter
 # =========================
 
 ESTIMATED_LIFE_DAYS = {"Maven": 207, "Gemini": 139, "Apollo": 323}
-DAYS_LEFT_TARGETS   = {"Maven": [25, 1], "Gemini": [25, 1], "Apollo": [25, 1]}  # [upper, lower] days-left
+DAYS_LEFT_TARGETS   = {"Maven": [21, 1], "Gemini": [21, 1], "Apollo": [21, 1]}  # [upper, lower] days-left
 
 # Mapping Product -> C macro name
 PRODUCT_MACROS = {"Maven": "CONFIG_PRODUCT_MAVEN",

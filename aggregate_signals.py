@@ -1,0 +1,159 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+# Simplified extractor:
+# - Recursively walks a ROOT directory for *.csv files.
+# - For each CSV: finds the first fault index (skipping startup fraction).
+# - Records OCV (batt_mV) and ST droop (soundDroopMag_mV or soundDroop_mV) at:
+#     (a) the first fault index, and
+#     (b) the target indices implied by this file's SOC timeline using the same
+#         target-day settings as the original script.
+# - Emits ONE ROW PER INPUT CSV to an output CSV with the battery type
+#   (the CSV's immediate folder name) and the temperature (the parent folder name,
+#   e.g., 'temp-20c').
+
+import os, glob, math
+import numpy as np
+import pandas as pd
+
+# =========================
+# =======  CONFIG  ========
+# =========================
+
+ROOT = "csvs/manufacturers-cross-temp"   # root folder to search recursively for csv
+OUTPUT = "extracted_metrics.csv"         # output CSV file
+IGNORE_STARTUP_FRAC = 0.30               # fraction of rows to skip before searching for the first fault
+
+ESTIMATED_LIFE_DAYS = {"Maven": 207, "Gemini": 139, "Apollo": 323}
+DAYS_LEFT_TARGETS   = {"Maven": [30, 8], "Gemini": [30, 8], "Apollo": [3, 8]}  # [upper, lower] days-left
+
+OCV_COL_CANDIDATES = ["batt_mV"]
+ST_COL_CANDIDATES  = ["soundDroopMag_mV",]
+
+TIME_COLS = ["Time Elapsed (hours)", "time_elapsed_hours", "elapsed_hours"]
+
+# =========================
+# =======  HELPERS  =======
+# =========================
+
+def find_csvs(root):
+    return [p for p in glob.glob(os.path.join(root, "**", "*.csv"), recursive=True)]
+
+def load_csv(path):
+    df = pd.read_csv(path)
+    for c in set(OCV_COL_CANDIDATES + ST_COL_CANDIDATES + ["temp"] + TIME_COLS):
+        if c in df.columns:
+            df[c] = pd.to_numeric(df[c], errors="coerce")
+    if "faults" in df.columns:
+        df["faults"] = pd.to_numeric(df["faults"], errors="coerce").fillna(0).astype(int)
+    for c in list(df.columns):
+        if str(c).startswith("fault_"):
+            df[c] = df[c].astype(str).str.lower().map({"true": True, "false": False}).fillna(False)
+    return df
+
+def pick_signal_columns(df):
+    ocv = next((c for c in OCV_COL_CANDIDATES if c in df.columns), None)
+    st  = next((c for c in ST_COL_CANDIDATES  if c in df.columns), None)
+    return ocv, st
+
+def first_fault_index(df, ignore_frac):
+    n = len(df)
+    if n <= 0:
+        return None
+    start = int(math.floor(ignore_frac * n))
+    cond = np.zeros(n, dtype=bool)
+    if "faults" in df.columns:
+        cond |= (df["faults"].to_numpy() != 0)
+    for c in df.columns:
+        if str(c).startswith("fault_"):
+            cond |= df[c].astype(bool).to_numpy()
+    rel = np.where(cond[start:])[0]
+    if rel.size > 0:
+        return start + int(rel[0])
+    return n - 1  # fallback: last row if no explicit fault
+
+def index_for_soc(fault_idx, soc_target):
+    if fault_idx is None or fault_idx < 0:
+        return None
+    frac = 1.0 - (float(soc_target) / 100.0)
+    i = int(round(frac * float(fault_idx)))
+    return max(0, min(int(fault_idx), i))
+
+def parse_temp_and_battery_from_path(path):
+    parts = os.path.normpath(path).split(os.sep)
+    if len(parts) >= 3:
+        battery = parts[-2]
+        temp = parts[-3]
+    else:
+        battery = ""
+        temp = ""
+    return temp, battery
+
+def get_value_safe(arr, idx):
+    if arr is None or idx is None:
+        return np.nan
+    if idx < 0 or idx >= len(arr):
+        return np.nan
+    return float(arr[idx]) if pd.notna(arr[idx]) else np.nan
+
+# =========================
+# ========== MAIN =========
+# =========================
+
+def main():
+    rows = []
+    csvs = find_csvs(ROOT)
+    for path in sorted(csvs):
+        try:
+            df = load_csv(path)
+        except Exception:
+            continue
+
+        ocv_col, st_col = pick_signal_columns(df)
+        if ocv_col is None and st_col is None:
+            continue
+
+        fi = first_fault_index(df, IGNORE_STARTUP_FRAC)
+        if fi is None or fi < 0 or len(df) == 0:
+            continue
+
+        ocv = df[ocv_col].to_numpy(dtype=float) if ocv_col else None
+        st  = df[st_col].to_numpy(dtype=float)  if st_col  else None
+
+        temp_str, battery_str = parse_temp_and_battery_from_path(path)
+
+        row = {
+            # "file": path,
+            "Temp": temp_str,
+            "Battery": battery_str,
+            "Dead i": int(fi),
+            "Dead OCV": get_value_safe(ocv, fi),
+            "Dead ST":  get_value_safe(st, fi),
+        }
+
+        for prod in ("Maven", "Gemini", "Apollo"):
+            life_days = ESTIMATED_LIFE_DAYS[prod]
+            upper_days, lower_days = DAYS_LEFT_TARGETS[prod]
+            upper_soc = float(np.ceil(100.0 * (upper_days / life_days)))
+            lower_soc = float(np.ceil(100.0 * (lower_days / life_days)))
+
+            upper_idx = index_for_soc(fi, upper_soc)
+            lower_idx = index_for_soc(fi, lower_soc)
+
+            # row[f"{prod}_upper_SOC_target_pct"] = upper_soc
+            # row[f"{prod}_lower_SOC_target_pct"] = lower_soc
+            row[f"{prod} RR i"] = int(upper_idx)
+            row[f"{prod} NF i"] = int(lower_idx)
+
+            row[f"{prod} RR OCV"] = get_value_safe(ocv, upper_idx)
+            row[f"{prod} RR ST"]  = get_value_safe(st, upper_idx)
+            row[f"{prod} NF OCV"] = get_value_safe(ocv, lower_idx)
+            row[f"{prod} NF ST"]  = get_value_safe(st, lower_idx)
+
+        rows.append(row)
+
+    out_df = pd.DataFrame(rows)
+    out_df.to_csv(OUTPUT, index=False)
+    print(f"Wrote {len(out_df)} rows to {OUTPUT}")
+
+if __name__ == "__main__":
+    main()
