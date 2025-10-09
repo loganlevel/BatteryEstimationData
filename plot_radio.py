@@ -16,8 +16,8 @@ import matplotlib.pyplot as plt
 from datetime import timedelta
 
 # ========== CONFIG ==========
-ROOT_DIR = "csvs/telemetry/survey/Maven/RadioBoostIssue"
-OUTPUT_DIR = "csvs/telemetry/survey/Maven/RadioBoostIssue/plots/"
+ROOT_DIR = "csvs/telemetry/survey/GeminiMatter/RadioBoostIssue"
+OUTPUT_DIR = "csvs/telemetry/survey/GeminiMatter/RadioBoostIssue/plots/"
 
 MATCH_WINDOW_MIN = 5      # Time (minutes) within which Success → Brownout counts as a pair
 PLOT_WINDOW_MIN = 120     # Initial plot window width (minutes)
