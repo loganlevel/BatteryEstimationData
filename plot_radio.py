@@ -16,8 +16,8 @@ import matplotlib.pyplot as plt
 from datetime import timedelta
 
 # ========== CONFIG ==========
-ROOT_DIR = "csvs/telemetry/survey/GeminiMatter/RadioBoostIssue"
-OUTPUT_DIR = "csvs/telemetry/survey/GeminiMatter/RadioBoostIssue/plots/"
+ROOT_DIR = "csvs/telemetry/survey/GeminiHK/RadioBoostIssue"
+OUTPUT_DIR = "csvs/telemetry/survey/GeminiHK/RadioBoostIssue/plots/"
 
 MATCH_WINDOW_MIN = 5      # Time (minutes) within which Success → Brownout counts as a pair
 PLOT_WINDOW_MIN = 120     # Initial plot window width (minutes)
@@ -29,7 +29,7 @@ MIN_VOLTAGE_POINTS = 3    # Minimum number of voltage entries required in window
 
 # Firmware thresholds
 FW_THRESHOLD_3 = (3, 3, 0)
-FW_THRESHOLD_2 = (2, 3, 0)
+FW_THRESHOLD_2 = (2, 30, 0)
 
 os.makedirs(OUTPUT_DIR, exist_ok=True)
 
