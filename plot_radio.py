@@ -7,7 +7,7 @@ For each CSV:
 - Finds 'Success' → 'reset_reason == "None"' pairs within MATCH_WINDOW_MIN.
 - Ensures only one plot per unique brownout (even if multiple preceding Successes).
 - Skips brownouts where firmware at the time is older than threshold.
-- Plots a configurable window centered between those events.
+- Dynamically expands the window until at least MIN_VOLTAGE_POINTS voltage samples are found.
 """
 
 import os
@@ -16,17 +16,20 @@ import matplotlib.pyplot as plt
 from datetime import timedelta
 
 # ========== CONFIG ==========
-ROOT_DIR = "csvs/telemetry/survey/Maven/RadioBoostIssue"  # Folder containing CSVs
-OUTPUT_DIR = "csvs/telemetry/survey/Maven/RadioBoostIssue/plots/"  # Folder for plots
+ROOT_DIR = "csvs/telemetry/survey/GeminiMatter/RadioBoostIssue"
+OUTPUT_DIR = "csvs/telemetry/survey/GeminiMatter/RadioBoostIssue/plots/"
 
-MATCH_WINDOW_MIN = 5     # Time (minutes) within which Success → Brownout counts as a pair
-PLOT_WINDOW_MIN = 120     # Total plot window width (minutes)
-BROWNOUT_UNIQUE_MIN = 1  # Minutes apart to consider brownouts distinct
+MATCH_WINDOW_MIN = 5      # Time (minutes) within which Success → Brownout counts as a pair
+PLOT_WINDOW_MIN = 120     # Initial plot window width (minutes)
+BROWNOUT_UNIQUE_MIN = 1   # Minutes apart to consider brownouts distinct
+WINDOW_EXPAND_STEP = 30   # Minutes to expand per iteration if too few voltage samples
+MAX_EXPAND_MIN = 480      # Maximum total expansion (minutes)
+MIN_VOLTAGE_POINTS = 3    # Minimum number of voltage entries required in window
+# ============================
 
 # Firmware thresholds
 FW_THRESHOLD_3 = (3, 3, 0)
 FW_THRESHOLD_2 = (2, 3, 0)
-# ============================
 
 os.makedirs(OUTPUT_DIR, exist_ok=True)
 
@@ -36,8 +39,6 @@ EVENT_COLORS = {
     "Stall": "red",
     "brownout": "purple",
 }
-
-LEVEL_VALUES = {"Green": 100, "Yellow": 50, "Red": 10}
 
 
 def parse_fw_version(version_str):
@@ -60,7 +61,6 @@ def is_fw_old(fw_tuple):
     elif major == 2:
         return (major, minor, patch) < FW_THRESHOLD_2
     else:
-        # Any other major version, keep (assume new enough)
         return False
 
 
@@ -87,7 +87,6 @@ def process_csv(filepath):
     df["timestamp"] = pd.to_datetime(df["timestamp"], errors="coerce")
     df = df.sort_values("timestamp")
 
-    # Extract static metadata
     serial = df.get("serial_number", pd.Series(dtype=str)).iloc[0] if "serial_number" in df.columns else "Unknown"
     product = df.get("product", pd.Series(dtype=str)).dropna().unique()
     product_str = product[0] if len(product) else "Unknown"
@@ -98,11 +97,10 @@ def process_csv(filepath):
 
     successes = df[df["operation_result"] == "Success"][["timestamp"]]
     brownouts = df[df["reset_reason"] == "None"][["timestamp"]]
-
     if successes.empty or brownouts.empty:
         return
 
-    # Deduplicate brownouts within time tolerance
+    # Deduplicate brownouts
     brownouts = brownouts.sort_values("timestamp").reset_index(drop=True)
     unique_brownouts = []
     last_b_time = None
@@ -116,11 +114,9 @@ def process_csv(filepath):
     pairs = []
     for _, brow_row in brownouts.iterrows():
         b_time = brow_row["timestamp"]
-
-        # Get firmware at the time of brownout
         fw_tuple = get_fw_at_time(df, b_time)
         if is_fw_old(fw_tuple):
-            continue  # skip old firmware
+            continue
 
         prev_success = successes[
             (successes["timestamp"] <= b_time)
@@ -136,44 +132,60 @@ def process_csv(filepath):
     # --- Plot ---
     for i, (s_time, b_time, fw_tuple) in enumerate(pairs, start=1):
         midpoint = s_time + (b_time - s_time) / 2
-        t_start = midpoint - timedelta(minutes=PLOT_WINDOW_MIN / 2)
-        t_end = midpoint + timedelta(minutes=PLOT_WINDOW_MIN / 2)
+        half_window = timedelta(minutes=PLOT_WINDOW_MIN / 2)
+        t_start = midpoint - half_window
+        t_end = midpoint + half_window
 
-        df_window = df[(df["timestamp"] >= t_start) & (df["timestamp"] <= t_end)]
-        if df_window.empty:
+        # Expand until we have at least MIN_VOLTAGE_POINTS voltage entries
+        expand_attempts = 0
+        while True:
+            df_window = df[(df["timestamp"] >= t_start) & (df["timestamp"] <= t_end)]
+            voltage_count = df_window["voltage"].notna().sum() if "voltage" in df_window.columns else 0
+            if voltage_count >= MIN_VOLTAGE_POINTS or (expand_attempts * WINDOW_EXPAND_STEP) >= MAX_EXPAND_MIN:
+                break
+            expand_attempts += 1
+            expand = timedelta(minutes=WINDOW_EXPAND_STEP)
+            t_start -= expand / 2
+            t_end += expand / 2
+
+        if df_window.empty or voltage_count < MIN_VOLTAGE_POINTS:
+            print(f"Skipping {filepath} brownout {i}: only {voltage_count} voltage points (required {MIN_VOLTAGE_POINTS})")
             continue
 
         fig, ax1 = plt.subplots(figsize=(10, 5))
 
         # Voltage
-        if "voltage" in df_window.columns:
-            df_valid = df_window[pd.notna(df_window["voltage"])]
-            ax1.plot(df_valid["timestamp"], df_valid["voltage"], color="black", label="Voltage (mV)")
-            ax1.set_ylabel("Voltage (mV)", color="black")
-            ax1.tick_params(axis="y", labelcolor="black")
-            ax1.grid(True, linestyle="--", alpha=0.4)
-
-        # Battery level
-        if "level" in df_window.columns:
-            df_level = df_window[df_window["level"].isin(LEVEL_VALUES.keys())].copy()
-            if not df_level.empty:
-                df_level["level_value"] = df_level["level"].map(LEVEL_VALUES)
-                ax2 = ax1.twinx()
-                ax2.plot(df_level["timestamp"], df_level["level_value"], color="blue", label="Battery Level")
-                ax2.set_ylabel("Battery Level", color="blue")
-                ax2.tick_params(axis="y", labelcolor="blue")
+        df_valid = df_window[pd.notna(df_window["voltage"])]
+        ax1.plot(df_valid["timestamp"], df_valid["voltage"], color="black", label="Voltage (mV)")
+        ax1.set_ylabel("Voltage (mV)", color="black")
+        ax1.tick_params(axis="y", labelcolor="black")
+        ax1.grid(True, linestyle="--", alpha=0.4)
 
         # Events
         for event in ["Success", "Timeout", "Stall"]:
             subset = df_window[df_window["operation_result"] == event]
+            linewidth = 2.0 if event == "Success" else 1.0
             for _, row in subset.iterrows():
-                ax1.axvline(x=row["timestamp"], color=EVENT_COLORS[event], linestyle="dashed", linewidth=2.0, label=event)
+                ax1.axvline(
+                    x=row["timestamp"],
+                    color=EVENT_COLORS[event],
+                    linestyle="dashed",
+                    linewidth=linewidth,
+                    label=event,
+                )
 
         # Brownouts
         brow_in_window = df_window[df_window["reset_reason"] == "None"]
         for _, row in brow_in_window.iterrows():
-            ax1.axvline(x=row["timestamp"], color=EVENT_COLORS["brownout"], linestyle="dashdot", linewidth=1.5, label="Brownout")
+            ax1.axvline(
+                x=row["timestamp"],
+                color=EVENT_COLORS["brownout"],
+                linestyle="dotted",
+                linewidth=1.5,
+                label="Brownout",
+            )
 
+        # Legend
         handles, labels = ax1.get_legend_handles_labels()
         unique = dict(zip(labels, handles))
         ax1.legend(unique.values(), unique.keys(), loc="best")
@@ -187,7 +199,9 @@ def process_csv(filepath):
         outpath = os.path.join(OUTPUT_DIR, outname)
         plt.savefig(outpath, dpi=150)
         plt.close(fig)
-        print(f"Saved plot: {outpath}")
+        print(
+            f"Saved plot: {outpath} (expanded {expand_attempts * WINDOW_EXPAND_STEP} min, {voltage_count} voltage pts)"
+        )
 
 
 def walk_and_process(root_dir):
