@@ -10,8 +10,8 @@ import pandas as pd
 import matplotlib.pyplot as plt
 
 # ========== CONFIG ==========
-ROOT_DIR = "csvs/telemetry/survey/GeminiMatter/RadioBoostIssue"  # Folder containing CSVs
-OUTPUT_DIR = "csvs/telemetry/survey/GeminiMatter/RadioBoostIssue/plots/"  # Folder for plots
+ROOT_DIR = "csvs/telemetry/survey/Maven/RadioBoostIssue"  # Folder containing CSVs
+OUTPUT_DIR = "csvs/telemetry/survey/Maven/RadioBoostIssue/plots/"  # Folder for plots
 # ============================
 
 os.makedirs(OUTPUT_DIR, exist_ok=True)
