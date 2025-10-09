@@ -29,7 +29,7 @@ LEVEL_VALUES = {"Green": 100, "Yellow": 50, "Red": 10}
 
 def process_csv(filepath):
     try:
-        df = pd.read_csv(filepath)
+       df = pd.read_csv(filepath, keep_default_na=False, na_values=[""])
     except Exception as e:
         print(f"Error reading {filepath}: {e}")
         return
@@ -90,7 +90,7 @@ def process_csv(filepath):
 
     # ---- Brownout events ----
     if "reset_reason" in df.columns:
-        brownouts = df[df["reset_reason"].str.lower() == "brownout"]
+        brownouts = df[df["reset_reason"].str.lower() == "none"]
         for _, row in brownouts.iterrows():
             ax1.axvline(
                 x=row["timestamp"],
