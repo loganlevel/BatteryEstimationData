@@ -1,16 +1,19 @@
-Signal,N,SoC Target (%),Threshold optimization,Detectability,SoC Uncertainty (%),Threshold Direction,Threshold (mV),Avg. Early Pred. (days),Worst. Early Pred. (days),Avg. Late Pred. (days),Worst. Late Pred. (days)
-Bolt Droop,18,2.0,np_backstop,0.571,1.75,>=,611.0,0.07,0.21,0.03,0.05
-ST Droop,18,2.0,np_backstop,0.541,1.85,>=,213.0,0.66,2.99,0.0,0.0
-OCV,18,2.0,np_backstop,0.185,5.41,<=,2647.0,0.27,0.48,0.06,0.06
-Bolt Droop,18,3.0,np_backstop,0.593,1.69,>=,470.0,0.09,0.22,0.03,0.04
-ST Droop,18,3.0,np_backstop,0.54,1.85,>=,223.0,0.77,2.96,0.03,0.04
-OCV,18,3.0,np_backstop,0.188,5.31,<=,2673.0,0.29,0.51,0.04,0.04
-ST Droop,18,8.0,time_constrained,0.366,2.73,>=,152.0,1.08,2.82,0.0,0.0
-Bolt Droop,18,8.0,time_constrained,0.321,3.12,>=,275.0,0.59,2.8,0.0,0.0
-OCV,18,8.0,time_constrained,0.308,3.24,<=,2768.0,0.39,0.71,0.0,0.0
-Bolt Droop,18,13.0,time_constrained,0.291,3.43,>=,228.0,0.86,2.67,0.0,0.0
-OCV,18,13.0,time_constrained,0.208,4.8,<=,2791.0,0.34,0.68,0.0,0.0
-ST Droop,18,13.0,time_constrained,0.164,6.1,>=,152.0,1.01,2.67,0.0,0.0
-OCV,18,18.0,time_constrained,0.198,5.06,<=,2830.0,0.38,0.88,0.0,0.0
-Bolt Droop,18,18.0,time_constrained,0.167,5.97,>=,218.0,0.77,2.52,0.0,0.0
-ST Droop,18,18.0,time_constrained,0.112,8.92,>=,138.0,1.04,2.52,0.0,0.0
+File,Product,Good ST Droop,Avg Bolt Droop (RR point),Avg Bolt Droop (7d after RR),Avg ST Droop (7d after RR)
+Maven_B05_BE-12_20250905-20250909_droop3_load1_loaddur900_relaxdur900_boltcheckstrue.csv,Maven,108.95238095238095,1643,1789.7702702702702,1822.1756756756756
+Maven_B05_BE-11_20250826-20250905_droop3_load1_loaddur900_relaxdur900_boltcheckstrue.csv,Maven,101.76923076923077,1796,1796.0,1834.0
+Maven_B05_BE-5_20250905-20250909_droop3_load1_loaddur900_relaxdur900_boltcheckstrue.csv,Maven,107.5909090909091,1577,1716.453488372093,1750.9418604651162
+Maven_B05_BE-8_20250826-20250905_droop3_load1_loaddur900_relaxdur900_boltcheckstrue.csv,Maven,101.2,1800,1824.5,1850.0
+Maven_B05_BE-1_20250905-20250909_droop3_load1_loaddur900_relaxdur900_boltcheckstrue.csv,Maven,102.28571428571429,1471,1460.3333333333333,1289.3333333333333
+Maven_B05_BE-12_20250826-20250905_droop3_load1_loaddur900_relaxdur900_boltcheckstrue.csv,Maven,98.78571428571429,1553,1553.0,1454.0
+Maven_B05_BE-7_20250820-20250905_droop3_load1_loaddur900_relaxdur900_boltcheckstrue.csv,Maven,111.76923076923077,1088,1088.0,880.0
+Maven_B05_BE-3_20250905-20250909_droop3_load1_loaddur900_relaxdur900_boltcheckstrue.csv,Maven,116.08333333333333,1008,1008.0,434.0
+Maven_B05_BE-8_20250905-20250909_droop3_load1_loaddur900_relaxdur900_boltcheckstrue.csv,Maven,114.16666666666667,1180,1180.0,986.0
+Maven_B05_BE-9_20250826-20250905_droop3_load1_loaddur900_relaxdur900_boltcheckstrue.csv,Maven,178.42857142857142,1080,1080.0,718.0
+Maven_B05_BE-14_20250826-20250905_droop3_load1_loaddur900_relaxdur900_boltcheckstrue.csv,Maven,198.25,1278,1278.0,377.0
+Maven_B05_BE-2_20250905-20250909_droop3_load1_loaddur900_relaxdur900_boltcheckstrue.csv,Maven,181.1304347826087,1741,1722.7766990291261,1740.9223300970873
+Maven_B05_BE-14_20250905-20250909_droop1_load0_loaddur256_relaxdur0_boltchecksfalse.csv,Maven,143.78571428571428,1959,1983.142857142857,1985.7142857142858
+Maven_B05_BE-10_20250905-20250909_droop255_load255_loaddur4294967295_relaxdur4294967295_boltcheckstrue.csv,Maven,170.28571428571428,1833,1867.375,1871.25
+Maven_B05_BE-6_20250905-20250909_droop3_load1_loaddur900_relaxdur900_boltcheckstrue.csv,Maven,147.05555555555554,1847,1935.3617021276596,1955.8085106382978
+Maven_B05_BE-4_20250905-20250909_droop3_load1_loaddur900_relaxdur900_boltcheckstrue.csv,Maven,113.92307692307692,953,953.0,906.0
+Maven_B05_BE-10_20250826-20250905_droop3_load1_loaddur900_relaxdur900_boltcheckstrue.csv,Maven,120.3076923076923,1014,1014.0,445.0
+Maven_B05_BE-13_20250826-20250905_droop3_load1_loaddur900_relaxdur900_boltcheckstrue.csv,Maven,119.91666666666667,149,687.5,498.25

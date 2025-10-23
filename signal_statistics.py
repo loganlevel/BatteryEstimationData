@@ -9,8 +9,11 @@ from collections import defaultdict
 # =======  CONFIG  ========
 # =========================
 
+RR_DAYS=21
+NF_DAYS=4
+
 ESTIMATED_LIFE_DAYS = {"Maven": 207, "Gemini": 139, "Apollo": 323}
-DAYS_LEFT_TARGETS   = {"Maven": [25, 4], "Gemini": [25, 4], "Apollo": [25, 4]}
+DAYS_LEFT_TARGETS   = {"Maven": [RR_DAYS, NF_DAYS], "Gemini": [RR_DAYS, NF_DAYS], "Apollo": [RR_DAYS, NF_DAYS]}
 
 # Compute SoC targets from days-left
 TARGET_SOC_POINTS = sorted(set(

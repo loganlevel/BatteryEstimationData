@@ -1,0 +1,16 @@
+Signal,N,SoC Target (%),Threshold optimization,Detectability,Threshold Direction,Threshold (mV),Avg. Early Pred. (days),Worst. Early Pred. (days),Avg. Late Pred. (days),Worst. Late Pred. (days)
+ST Droop,90,2.0,Non Functional,0.249,>=,94.0,1.9,3.19,0.0,0.0
+Bolt Droop,90,2.0,Non Functional,0.178,>=,126.0,1.95,3.19,0.03,0.03
+OCV,90,2.0,Non Functional,0.166,<=,2822.0,0.95,2.25,0.03,0.03
+ST Droop,90,3.0,Non Functional,0.223,>=,92.0,1.93,3.16,0.0,0.0
+OCV,90,3.0,Non Functional,0.166,<=,2828.0,0.96,2.23,0.0,0.0
+Bolt Droop,90,3.0,Non Functional,0.144,>=,118.0,1.96,3.16,0.0,0.0
+OCV,90,8.0,Need Replacement,0.16,<=,2840.0,0.92,2.13,0.0,0.0
+ST Droop,90,8.0,Need Replacement,0.068,>=,92.0,1.8,3.0,0.0,0.0
+Bolt Droop,90,8.0,Need Replacement,0.048,>=,117.0,1.85,3.0,0.0,0.0
+OCV,90,13.0,Need Replacement,0.113,<=,2861.0,0.98,2.13,0.0,0.0
+ST Droop,90,13.0,Need Replacement,0.03,>=,86.0,1.82,2.83,0.0,0.0
+Bolt Droop,90,13.0,Need Replacement,0.022,>=,107.0,1.88,2.83,0.0,0.0
+OCV,90,18.0,Need Replacement,0.091,<=,2889.0,1.05,2.33,0.0,0.0
+ST Droop,90,18.0,Need Replacement,0.016,>=,84.0,1.71,2.67,0.0,0.0
+Bolt Droop,90,18.0,Need Replacement,0.01,>=,106.0,1.76,2.67,0.0,0.0
